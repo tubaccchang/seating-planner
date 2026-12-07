@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Wind Band Seating Planner v3.5</title>
+<title>Wind Band Seating Planner v3.6</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -138,6 +138,12 @@ body.ep #ep,body.mp #mp,body.pp #pp{display:block}
 .ld{background:#fde8e8;border-color:#b04040;color:#8b2020}
 .lx{background:var(--p2);border-color:var(--bd);color:var(--mu);padding:4px 8px;font-size:15px}
 
+#arr-bar{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  background:rgba(245,243,238,0.98);border:1.5px solid var(--acc);
+  padding:8px 12px;z-index:31;gap:8px;align-items:center;
+  box-shadow:0 3px 18px rgba(0,0,0,0.18);white-space:nowrap}
+#arr-bar.vis{display:flex}
+#arr-count{font-size:13px;color:var(--mu2);font-style:italic}
 #ple{display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);
   background:rgba(245,243,238,0.98);border:1.5px solid var(--plat);
   padding:8px 12px;z-index:30;gap:8px;align-items:center;
@@ -166,7 +172,7 @@ body.pp #ple{display:flex}
 
 /* Persistent touch toolbar: Undo/Redo/Zoom/Fit/Multi-select, always reachable */
 #touch-toolbar{display:none;position:absolute;top:50%;right:10px;transform:translateY(-50%);
-  z-index:25;flex-direction:column;gap:7px;
+  z-index:25;flex-direction:column;gap:7px;max-height:calc(100% - 110px);overflow-y:auto;
   background:rgba(245,243,238,0.95);border:1.5px solid var(--bd2);padding:8px;
   box-shadow:0 2px 14px rgba(0,0,0,0.14)}
 .tt-btn{width:42px;height:42px;background:#fff;border:1px solid var(--bd);color:var(--tx2);
@@ -175,10 +181,6 @@ body.pp #ple{display:flex}
 .tt-btn.active{background:var(--acc);border-color:var(--acc);color:#fff}
 
 /* Quick-add bottom sheet (flattened, no accordion — faster on touch) */
-#qa-fab{display:none;position:absolute;bottom:16px;right:16px;z-index:26;
-  width:52px;height:52px;border-radius:50%;background:var(--acc);border:none;color:#fff;
-  font-size:26px;line-height:1;cursor:pointer;box-shadow:0 3px 14px rgba(0,0,0,0.25);
-  align-items:center;justify-content:center}
 #qa-backdrop{display:none;position:fixed;inset:0;background:rgba(30,25,15,0.35);z-index:71}
 #qa-backdrop.vis{display:block}
 #qa-sheet{position:fixed;left:0;right:0;bottom:0;z-index:72;background:var(--bg);
@@ -242,7 +244,6 @@ body.pp #ple{display:flex}
 /* Shown only on touch-capable devices (phones + tablets), any screen width */
 body.touch-ui #help-btn{display:flex}
 body.touch-ui #touch-toolbar{display:flex}
-body.touch-ui #qa-fab{display:flex}
 body.touch-ui #hint{display:none}
 /* Legend duplicates info already in the Help modal — drop it on touch to
    reduce clutter and remove a collision source with help-btn/toolbar/fab */
@@ -250,9 +251,11 @@ body.touch-ui #legend{display:none}
 /* Toast sat in the same bottom strip as the floating edit bars — move it
    to a clear top-center spot instead of fighting for space down there */
 body.touch-ui #toast{bottom:auto;top:56px;left:50%;right:auto;transform:translateX(-50%)}
-body.touch-ui #le{top:auto;bottom:80px;left:8px;right:76px;transform:none;width:auto;
+body.touch-ui #le{top:auto;bottom:50px;left:8px;right:72px;transform:none;width:auto;
   flex-wrap:wrap;max-width:none}
-body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width:auto;
+body.touch-ui #arr-bar{top:auto;bottom:50px;left:8px;right:72px;transform:none;width:auto;
+  flex-wrap:wrap;max-width:none}
+body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width:auto;
   flex-wrap:wrap;max-width:none}
 
 /* Landscape phones: short viewport height, plenty of width.
@@ -271,12 +274,11 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
   .cr,.pr{margin-bottom:4px}
   #menu-btn{width:36px;height:36px;font-size:16px;top:8px;left:8px}
   #help-btn{width:28px;height:28px;font-size:14px;top:8px;right:8px}
-  #qa-fab{width:44px;height:44px;font-size:22px;bottom:10px;right:10px}
   .tt-btn{width:36px;height:36px;font-size:15px}
-  #touch-toolbar{gap:5px;padding:6px;right:8px}
+  #touch-toolbar{gap:5px;padding:6px;right:8px;top:44px;transform:none;max-height:calc(100% - 52px)}
   #zbadge{bottom:6px;left:6px;font-size:11px;padding:5px 8px}
   body.touch-ui #toast{top:8px}
-  body.touch-ui #le,body.touch-ui #ple{bottom:58px}
+  body.touch-ui #le,body.touch-ui #ple,body.touch-ui #arr-bar{bottom:44px;right:64px}
 }
 </style>
 </head>
@@ -289,7 +291,7 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
   <div class="ss">
     <div class="brand">Wind Band</div>
     <div class="bsub">Seating Planner</div>
-    <div class="vb">v3.5</div>
+    <div class="vb">v3.6</div>
   </div>
 
   <div class="ss">
@@ -446,23 +448,26 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
     <!-- Arc options -->
     <div id="arp-arc" style="display:none">
       <div class="arp-row">
-        <label>Opening</label>
-        <select id="arp-open">
-          <option value="down">Downward (audience)</option>
-          <option value="up">Upward (conductor)</option>
+        <label>Shape</label>
+        <select id="arp-open" onchange="arpPreview()">
+          <option value="down">&#8746; Around conductor</option>
+          <option value="up">&#8745; Dome (audience side)</option>
         </select>
       </div>
       <div class="arp-row">
-        <label>Radius</label>
-        <input type="range" id="arp-radius" min="100" max="800" value="300" oninput="$('arp-radius-n').value=this.value;arpPreview()"/>
-        <input type="number" id="arp-radius-n" min="100" max="800" value="300" style="width:50px"
-          oninput="$('arp-radius').value=this.value;arpPreview()"/>
+        <label>Spacing</label>
+        <input type="range" id="arp-arc-sp" min="84" max="200" value="100" oninput="$('arp-arc-sp-n').value=this.value;arpPreview()"/>
+        <input type="number" id="arp-arc-sp-n" min="84" max="200" value="100" style="width:50px"
+          oninput="$('arp-arc-sp').value=this.value;arpPreview()"/>
       </div>
       <div class="arp-row">
         <label>Spread</label>
-        <input type="range" id="arp-spread" min="30" max="180" value="120" oninput="$('arp-spread-n').value=this.value;arpPreview()"/>
-        <input type="number" id="arp-spread-n" min="30" max="180" value="120" style="width:50px"
+        <input type="range" id="arp-spread" min="60" max="180" value="180" oninput="$('arp-spread-n').value=this.value;arpPreview()"/>
+        <input type="number" id="arp-spread-n" min="60" max="180" value="180" style="width:50px"
           oninput="$('arp-spread').value=this.value;arpPreview()"/>
+      </div>
+      <div style="font-size:11px;color:var(--mu);font-style:italic;margin:-2px 0 8px;line-height:1.5">
+        Equal spacing &middot; 180&deg; = true semicircle.<br>Seats follow your tap order, left &rarr; right.
       </div>
     </div>
 
@@ -546,6 +551,15 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
     <button class="lb lx" onclick="deselect()">&#215;</button>
   </div>
 
+  <div id="arr-bar">
+    <span id="arr-count"></span>
+    <button class="lb la" onclick="arrangeNow('line')">&#9472; Line</button>
+    <button class="lb la" onclick="arrangeNow('arc','down')">&#8746; Arc</button>
+    <button class="lb la" onclick="arrangeNow('arc','up')">&#8745; Arc</button>
+    <button class="lb lx" onclick="openArrangeOptions()" title="Options">&#9881;</button>
+    <button class="lb lx" onclick="deselect()">&#215;</button>
+  </div>
+
   <div id="ple">
     <span>W:</span>
     <input type="number" id="ple-w" min="40" max="3000" oninput="livePlatW()"/>
@@ -564,9 +578,9 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
       <div class="hm-row"><b>Drag a seat</b> Move it (snaps to alignment)</div>
       <div class="hm-row"><b>Drag empty area</b> Pan the view</div>
       <div class="hm-row"><b>Pinch</b> Zoom in / out</div>
-      <div class="hm-row"><b>&#9745; Multi-Select</b> Tap seats to build a group, then use Align / Arrange on Arc or Line from the sidebar</div>
+      <div class="hm-row"><b>&#9745; Multi-Select</b> Tap seats in the order you want &mdash; numbered badges show it &mdash; then tap <b style="min-width:0;font-style:normal">Line</b> or <b style="min-width:0;font-style:normal">Arc</b> in the pop-up bar</div>
       <div class="hm-row"><b>&#10697; icon</b> Duplicate the selected seat</div>
-      <div class="hm-row"><b>+ button</b> Quick-add a new seat</div>
+      <div class="hm-row"><b>&#8853; button</b> Quick-add a new seat (toolbar)</div>
       <div class="hm-row"><b>&#9776; menu</b> Full toolbox: colors, layouts, save/load</div>
       <div class="hm-title" style="margin-top:14px;font-size:13px">Section Colors</div>
       <div id="hm-legend" style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:6px"></div>
@@ -580,10 +594,10 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
     <button class="tt-btn" onclick="changeZoom(-.15)" aria-label="Zoom out">&#8722;</button>
     <button class="tt-btn" onclick="changeZoom(.15)" aria-label="Zoom in">+</button>
     <button class="tt-btn" onclick="fitToWindow()" aria-label="Fit to window">&#9974;</button>
+    <button class="tt-btn" onclick="openQuickAdd()" aria-label="Add seat">&#8853;</button>
     <button class="tt-btn" id="ms-btn" onclick="toggleMultiSelectMode()" aria-label="Multi-select">&#9745;</button>
   </div>
 
-  <button id="qa-fab" onclick="openQuickAdd()" aria-label="Add seat">+</button>
   <div id="qa-backdrop" onclick="closeQuickAdd()"></div>
   <div id="qa-sheet">
     <div class="qa-handle"></div>
@@ -637,7 +651,7 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
   <div id="hint">
     Click — select &amp; edit<br>
     Dbl-click — rename<br>
-    Shift+Click — multi-select<br>
+    Shift+Click — multi-select (tap order = arrange order)<br>
     Alt+Click — duplicate<br>
     Drag empty area — pan view<br>
     Right-click — delete<br>
@@ -654,6 +668,8 @@ body.touch-ui #ple{top:auto;bottom:80px;left:8px;right:76px;transform:none;width
 // ── CONSTANTS ────────────────────────────────────────────────────────
 const NS='http://www.w3.org/2000/svg', R=40, SNAP_D=24, GRID=10;
 const FONT="'Times New Roman',Times,serif", COND_Y=80;
+// Selection highlight: vivid azure, deliberately outside the four section hues
+const SEL_C='#0a7cff', SEL_RGBA='rgba(10,124,255,0.4)';
 
 // Mutable section colours
 const COL={
@@ -771,6 +787,8 @@ function toggleMultiSelectMode(){
   }
 }
 function toggleSeatInSelection(id){
+  // A seat that was single-selected becomes #1 of the group (keeps tap order)
+  if(selId!==null)selIds.add(selId);
   selId=null;
   selIds.has(id)?selIds.delete(id):selIds.add(id);
   refreshRings();
@@ -781,6 +799,17 @@ function toggleSeatInSelection(id){
     $('ms-count').textContent=`${selIds.size} seat${selIds.size>1?'s':''} selected`;
     $('le').classList.remove('vis');
   }
+  updateArrBar();
+}
+// Pop-up Line / Arc prompt, shown whenever 2+ seats are selected
+function updateArrBar(){
+  const n=selIds.size,bar=$('arr-bar');if(!bar)return;
+  bar.classList.toggle('vis',n>=2);
+  if(n>=2)$('arr-count').textContent=n+' selected';
+}
+function openArrangeOptions(){
+  if(isMobile()){$('sb').classList.add('open');$('sb-backdrop').classList.add('vis');}
+  setTimeout(()=>{const m=$('mp');if(m)m.scrollIntoView({block:'start'});},isMobile()?280:0);
 }
 
 // ── COLOUR ───────────────────────────────────────────────────────────
@@ -932,10 +961,10 @@ function makeSeat(sd){
   const isSel=id===selId,isMul=selIds.has(id);
   const c=document.createElementNS(NS,'circle');
   c.setAttribute('r',R);c.setAttribute('fill',g.bg);
-  c.setAttribute('stroke',isSel?'#2e6da4':isMul?'#8a6200':g.bd);
-  c.setAttribute('stroke-width',(isSel||isMul)?'3.2':'2.5');
+  c.setAttribute('stroke',(isSel||isMul)?SEL_C:g.bd);
+  c.setAttribute('stroke-width',(isSel||isMul)?'3.8':'2.5');
   c.setAttribute('class','so');
-  if(isSel)c.setAttribute('filter','url(#glow)');
+  if(isSel||isMul)c.setAttribute('filter','url(#glow)');
   el.appendChild(c);el.appendChild(seatText(sd,g));
 
   el.addEventListener('mousedown',e=>{
@@ -1017,11 +1046,11 @@ function makePlat(p){
   const r=document.createElementNS(NS,'rect');
   r.setAttribute('width',p.w);r.setAttribute('height',p.h);r.setAttribute('rx','4');
   r.setAttribute('fill','rgba(138,112,96,0.10)');
-  r.setAttribute('stroke',sel?'#5a3d8a':'rgba(138,112,96,0.55)');
+  r.setAttribute('stroke',sel?SEL_C:'rgba(138,112,96,0.55)');
   r.setAttribute('stroke-width',sel?'2.5':'1.5');r.setAttribute('stroke-dasharray','7,4');
   const H=14,h=document.createElementNS(NS,'rect');
   h.setAttribute('x',p.w-H);h.setAttribute('y',p.h-H);h.setAttribute('width',H);h.setAttribute('height',H);
-  h.setAttribute('rx','2');h.setAttribute('fill',sel?'rgba(90,61,138,0.4)':'rgba(138,112,96,0.3)');
+  h.setAttribute('rx','2');h.setAttribute('fill',sel?SEL_RGBA:'rgba(138,112,96,0.3)');
   h.setAttribute('cursor','se-resize');h.style.pointerEvents='none'; // purely visual — hHit below handles input
   // Invisible, larger hit-area over the same corner so the resize handle is
   // actually reachable with a finger (the visible square is far too small).
@@ -1071,9 +1100,9 @@ function refreshPlatRings(){
     const gEl=platG.querySelector(`[data-pid="${p.id}"]`);if(!gEl)return;
     const sel=p.id===selPlatId;
     const rEl=gEl.querySelector('rect');
-    if(rEl){rEl.setAttribute('stroke',sel?'#5a3d8a':'rgba(138,112,96,0.55)');rEl.setAttribute('stroke-width',sel?'2.5':'1.5');}
+    if(rEl){rEl.setAttribute('stroke',sel?SEL_C:'rgba(138,112,96,0.55)');rEl.setAttribute('stroke-width',sel?'2.5':'1.5');}
     const handles=gEl.querySelectorAll('rect');
-    if(handles[2])handles[2].setAttribute('fill',sel?'rgba(90,61,138,0.4)':'rgba(138,112,96,0.3)');
+    if(handles[2])handles[2].setAttribute('fill',sel?SEL_RGBA:'rgba(138,112,96,0.3)');
   });
 }
 
@@ -1084,11 +1113,13 @@ function renderAll(){
   platG.innerHTML='';
   platforms.forEach(p=>platG.appendChild(makePlat(p)));
   seats.forEach(s=>world.appendChild(makeSeat(s)));
+  refreshRings();
 }
 // renderSeats: rebuild only seats (used by colour update)
 function renderSeats(){
   world.querySelectorAll('[data-id]').forEach(e=>e.remove());
   seats.forEach(s=>world.appendChild(makeSeat(s)));
+  refreshRings();
 }
 function initWorld(){
   world.innerHTML='';platG.innerHTML='';
@@ -1111,12 +1142,12 @@ function activate(id){
   refreshRings();
   $('el').value=s.label;$('en').value=s.note||'';$('eg').value=s.group;
   $('le-lbl').value=s.label;$('le-grp').value=s.group;
-  $('le').classList.add('vis');
+  $('le').classList.add('vis');updateArrBar();
 }
 function selectPlat(id){
   selId=null;selIds.clear();selPlatId=id;
   document.body.classList.remove('ep','mp');document.body.classList.add('pp');
-  $('le').classList.remove('vis');refreshRings();
+  $('le').classList.remove('vis');refreshRings();updateArrBar();
   refreshPlatRings(); // update outlines in place — never rebuild mid-touch
   const p=platforms.find(x=>x.id===id);if(!p)return;
   $('p-w').value=Math.round(p.w);$('p-h').value=Math.round(p.h);
@@ -1134,16 +1165,35 @@ function deselect(){
   selId=null;selIds.clear();selPlatId=null;
   document.body.classList.remove('ep','pp','mp');
   $('le').classList.remove('vis');clearDrag();refreshRings();
-  ghostG.innerHTML='';arpPreviewPositions=[];
+  ghostG.innerHTML='';arpPreviewPositions=[];updateArrBar();
 }
 function refreshRings(){
   world.querySelectorAll('.so').forEach(el=>{
     const pid=+el.parentElement.getAttribute('data-id'),s=getSeat(pid);if(!s)return;
     const iS=s.id===selId,iM=selIds.has(s.id);
-    el.setAttribute('stroke',iS?'#2e6da4':iM?'#8a6200':COL[s.group].bd);
-    el.setAttribute('stroke-width',(iS||iM)?'3.2':'2.5');
-    if(iS)el.setAttribute('filter','url(#glow)');else el.removeAttribute('filter');
+    el.setAttribute('stroke',(iS||iM)?SEL_C:COL[s.group].bd);
+    el.setAttribute('stroke-width',(iS||iM)?'3.8':'2.5');
+    if(iS||iM)el.setAttribute('filter','url(#glow)');else el.removeAttribute('filter');
   });
+  // Order badges (1, 2, 3 …) — the arrange tools place seats in THIS order
+  world.querySelectorAll('.ord').forEach(e=>e.remove());
+  if(selIds.size>=2){
+    [...selIds].forEach((sid,i)=>{
+      const gEl=world.querySelector(`[data-id="${sid}"]`);if(!gEl)return;
+      const b=document.createElementNS(NS,'g');
+      b.setAttribute('class','ord');b.setAttribute('pointer-events','none');
+      b.setAttribute('transform','translate(29,-29)');
+      const bc=document.createElementNS(NS,'circle');
+      bc.setAttribute('r','11');bc.setAttribute('fill',SEL_C);
+      bc.setAttribute('stroke','#fff');bc.setAttribute('stroke-width','1.5');
+      const bt=document.createElementNS(NS,'text');
+      bt.setAttribute('text-anchor','middle');bt.setAttribute('y','4.5');
+      bt.setAttribute('font-size',i>=9?'10':'12');bt.setAttribute('font-weight','bold');
+      bt.setAttribute('font-family',FONT);bt.setAttribute('fill','#fff');
+      bt.textContent=i+1;
+      b.appendChild(bc);b.appendChild(bt);gEl.appendChild(b);
+    });
+  }
 }
 
 // ── EDIT OPS ─────────────────────────────────────────────────────────
@@ -1168,8 +1218,8 @@ function redrawSeat(id){
   const el=world.querySelector(`[data-id="${id}"]`);if(!el)return;
   const g=COL[s.group];
   const c=el.querySelector('circle');
-  c.setAttribute('fill',g.bg);c.setAttribute('stroke',id===selId?'#2e6da4':g.bd);
-  el.querySelectorAll('text').forEach(t=>t.remove());
+  c.setAttribute('fill',g.bg);c.setAttribute('stroke',id===selId?SEL_C:g.bd);
+  el.querySelectorAll(':scope > text').forEach(t=>t.remove());
   el.appendChild(seatText(s,g));
 }
 function deleteSelected(){
@@ -1231,39 +1281,46 @@ function arpSetMode(m){
   arpPreview();
 }
 
+// Seats in the exact order the user selected them (Set keeps insertion order)
+function arpOrdered(){return [...selIds].map(getSeat).filter(Boolean);}
+
 function arpCompute(){
-  const sel=selSeats();if(sel.length<2)return[];
-  const sorted=[...sel].sort((a,b)=>a.x-b.x);
-  const cx=sorted.reduce((s,o)=>s+o.x,0)/sorted.length;
-  const cy=sorted.reduce((s,o)=>s+o.y,0)/sorted.length;
-  const n=sorted.length;
+  const sel=arpOrdered();if(sel.length<2)return[];
+  const n=sel.length;
+  const ccx=sel.reduce((a,o)=>a+o.x,0)/n;
+  const ccy=sel.reduce((a,o)=>a+o.y,0)/n;
+  let raw;
 
   if(arpMode==='line'){
+    // 1st selected → leftmost (or topmost), then in selection order
     const sp=+$('arp-line-sp').value||95;
     const dir=$('arp-dir').value;
-    const totalW=(n-1)*sp;
-    return sorted.map((s,i)=>
-      dir==='h'?{x:Math.round(cx-totalW/2+i*sp),y:Math.round(cy)}
-               :{x:Math.round(cx),y:Math.round(cy-totalW/2+i*sp)}
-    );
+    raw=sel.map((s,i)=>dir==='h'?{x:i*sp,y:0}:{x:0,y:i*sp});
   }else{
-    const radius=+$('arp-radius').value||300;
-    const spreadRad=(+$('arp-spread').value||120)*Math.PI/180;
-    const opening=$('arp-open').value;
-    const arcCY=opening==='down'?cy-radius:cy+radius;
-    const startAngle=opening==='down'?Math.PI/2-spreadRad/2:-(Math.PI/2)-spreadRad/2;
-    return sorted.map((s,i)=>{
-      const angle=startAngle+(n===1?0:i/(n-1))*spreadRad;
-      return{x:Math.round(cx+radius*Math.cos(angle)),y:Math.round(arcCY+radius*Math.sin(angle))};
+    // Stage arc: every neighbouring pair is exactly `chord` apart.
+    // Angle step is constant, radius is derived from the chord so spacing is
+    // equal AND seats never overlap, whatever the seat count.
+    const chord=Math.max(R*2+4,+$('arp-arc-sp').value||100);
+    const spread=Math.min(180,Math.max(60,+$('arp-spread').value||180))*Math.PI/180;
+    const step=spread/(n-1);
+    const r=chord/(2*Math.sin(step/2));
+    const dome=$('arp-open').value==='up';   // false: ∪ wraps around the conductor
+    raw=sel.map((s,i)=>{
+      // angle runs so that x always increases with selection order (left → right)
+      const ang=dome?-Math.PI/2-spread/2+i*step:Math.PI/2+spread/2-i*step;
+      return{x:r*Math.cos(ang),y:r*Math.sin(ang)};
     });
   }
+  // Keep the group where it was: same centroid before and after
+  const mx=raw.reduce((a,p)=>a+p.x,0)/n, my=raw.reduce((a,p)=>a+p.y,0)/n;
+  return raw.map(p=>({x:Math.round(ccx+p.x-mx),y:Math.round(ccy+p.y-my)}));
 }
 
 function arpPreview(){
   ghostG.innerHTML='';arpPreviewPositions=[];
   const positions=arpCompute();if(!positions.length)return;
   arpPreviewPositions=positions;
-  const sel=[...selSeats()].sort((a,b)=>a.x-b.x);
+  const sel=arpOrdered();
   // Draw arrows first (behind)
   positions.forEach((pos,i)=>{
     const s=sel[i];if(!s)return;
@@ -1296,7 +1353,7 @@ function arpPreview(){
 function arpApply(){
   if(!arpPreviewPositions.length){arpPreview();return;}
   const positions=arpPreviewPositions;
-  const sel=[...selSeats()].sort((a,b)=>a.x-b.x);
+  const sel=arpOrdered();
   if(sel.length!==positions.length)return;
   snap();
   sel.forEach((s,i)=>{
@@ -1306,6 +1363,13 @@ function arpApply(){
   });
   ghostG.innerHTML='';arpPreviewPositions=[];
   toast('Arrangement applied.');
+}
+// One-tap arrange from the pop-up bar (uses the settings in the Arrange panel)
+function arrangeNow(mode,shape){
+  if(selIds.size<2){toast('Select 2+ seats first.');return;}
+  if(shape)$('arp-open').value=shape;
+  arpSetMode(mode);arpApply();
+  toast((mode==='line'?'Line':'Arc')+' applied — undo to revert.');
 }
 
 // ── GHOST EQUIDISTANT HINT (single seat drag) ────────────────────────
@@ -1632,7 +1696,7 @@ function confirmWindBand(){if(confirm('Load Wind Band layout?\nAll changes will 
 
 // ── SAVE / LOAD ──────────────────────────────────────────────────────
 function saveJSON(){
-  const d={version:'3.5',title:$('chart-title').value,seats,platforms,colors:COL};
+  const d={version:'3.6',title:$('chart-title').value,seats,platforms,colors:COL};
   const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(b),a=document.createElement('a');
   a.href=url;a.download=`seating-${Date.now()}.json`;a.click();
