@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Wind Band Seating Planner v3.6</title>
+<title>Wind Band Seating Planner v3.7</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -13,7 +13,8 @@
   --mu:#7a6e60;--mu2:#5a5048;--tx:#2a2418;--tx2:#4a4030;
   --f:'Times New Roman',Times,serif;
 }
-html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+#sb,#help-card,.qa-scroll{overscroll-behavior:contain}
 body{display:flex;font-family:var(--f);color:var(--tx);font-size:16px;-webkit-tap-highlight-color:transparent}
 
 /* SIDEBAR */
@@ -218,13 +219,14 @@ body.pp #ple{display:flex}
   width:42px;height:42px;background:rgba(245,243,238,0.97);border:1.5px solid var(--bd2);
   color:var(--tx2);font-size:20px;cursor:pointer;align-items:center;justify-content:center;
   box-shadow:0 2px 10px rgba(0,0,0,0.14)}
-#sb-backdrop{display:none;position:fixed;inset:0;background:rgba(30,25,15,0.35);z-index:15}
-#sb-backdrop.vis{display:block}
+#sb-backdrop{display:none;position:fixed;inset:0;background:rgba(30,25,15,0.35);z-index:39}
 
-@media (max-width:820px), (max-height:500px){
-  #menu-btn{display:flex}
+@media (max-width:820px), (max-height:500px) and (orientation:landscape){
+  #menu-btn{display:flex;transition:left .25s ease}
+  #sb-backdrop.vis{display:block}
+  body.sb-open #menu-btn{left:calc(min(84vw,320px) - 54px)}
   #sb{position:fixed;top:0;left:0;height:100dvh;width:84vw;max-width:320px;
-    transform:translateX(-100%);transition:transform .25s ease;z-index:20;
+    transform:translateX(-100%);transition:transform .25s ease;z-index:40;
     box-shadow:2px 0 20px rgba(0,0,0,0.18)}
   #sb.open{transform:translateX(0)}
   #le{top:auto;bottom:66px;left:8px;right:8px;transform:none;width:auto;
@@ -242,6 +244,10 @@ body.pp #ple{display:flex}
   .lb{min-height:40px}
 }
 /* Shown only on touch-capable devices (phones + tablets), any screen width */
+/* iOS zooms the page when focusing an input smaller than 16px */
+body.touch-ui input[type=text],body.touch-ui input[type=number],body.touch-ui select{font-size:16px!important}
+/* On-screen keyboard open while editing: lift the edit bars to the top */
+body.touch-ui.kb #le,body.touch-ui.kb #ple,body.touch-ui.kb #arr-bar{top:58px;bottom:auto}
 body.touch-ui #help-btn{display:flex}
 body.touch-ui #touch-toolbar{display:flex}
 body.touch-ui #hint{display:none}
@@ -260,8 +266,10 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
 
 /* Landscape phones: short viewport height, plenty of width.
    Shrink the drawer and floating controls so an open menu doesn't dominate the screen. */
-@media (max-height:500px){
+@media (max-height:500px) and (orientation:landscape){
   #sb{width:230px;max-width:230px}
+  body.sb-open #menu-btn{left:186px}
+  body.touch-ui.kb #le,body.touch-ui.kb #ple,body.touch-ui.kb #arr-bar{top:6px;left:52px;right:60px}
   .ss{padding:7px 10px}
   .sl{font-size:9px;margin-bottom:5px}
   .brand{font-size:17px}
@@ -291,7 +299,7 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
   <div class="ss">
     <div class="brand">Wind Band</div>
     <div class="bsub">Seating Planner</div>
-    <div class="vb">v3.6</div>
+    <div class="vb">v3.7</div>
   </div>
 
   <div class="ss">
@@ -538,7 +546,8 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
 
   <div id="le">
     <span>Label:</span>
-    <input type="text" id="le-lbl" onkeydown="if(event.key==='Enter'){applyLiveLabel();this.blur()}"/>
+    <input type="text" id="le-lbl" placeholder="Instrument" onchange="applyLiveLabel()" onkeydown="if(event.key==='Enter'){applyLiveLabel();this.blur()}"/>
+    <input type="text" id="le-note" placeholder="Name tag" onchange="applyLiveLabel()" onkeydown="if(event.key==='Enter'){applyLiveLabel();this.blur()}"/>
     <select id="le-grp" onchange="applyLiveGroup()">
       <option value="woodwind">Woodwind</option>
       <option value="brass">Brass</option>
@@ -556,6 +565,7 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
     <button class="lb la" onclick="arrangeNow('line')">&#9472; Line</button>
     <button class="lb la" onclick="arrangeNow('arc','down')">&#8746; Arc</button>
     <button class="lb la" onclick="arrangeNow('arc','up')">&#8745; Arc</button>
+    <button class="lb ld" onclick="deleteMulti()">&#10005; Delete</button>
     <button class="lb lx" onclick="openArrangeOptions()" title="Options">&#9881;</button>
     <button class="lb lx" onclick="deselect()">&#215;</button>
   </div>
@@ -578,7 +588,7 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
       <div class="hm-row"><b>Drag a seat</b> Move it (snaps to alignment)</div>
       <div class="hm-row"><b>Drag empty area</b> Pan the view</div>
       <div class="hm-row"><b>Pinch</b> Zoom in / out</div>
-      <div class="hm-row"><b>&#9745; Multi-Select</b> Tap seats in the order you want &mdash; numbered badges show it &mdash; then tap <b style="min-width:0;font-style:normal">Line</b> or <b style="min-width:0;font-style:normal">Arc</b> in the pop-up bar</div>
+      <div class="hm-row"><b>&#9745; Multi-Select</b> Tap seats in the order you want &mdash; numbered badges show it. <b style="min-width:0;font-style:normal">Drag a selected seat</b> to move the whole group. Then tap <b style="min-width:0;font-style:normal">Line</b> or <b style="min-width:0;font-style:normal">Arc</b> in the pop-up bar</div>
       <div class="hm-row"><b>&#10697; icon</b> Duplicate the selected seat</div>
       <div class="hm-row"><b>&#8853; button</b> Quick-add a new seat (toolbar)</div>
       <div class="hm-row"><b>&#9776; menu</b> Full toolbox: colors, layouts, save/load</div>
@@ -748,7 +758,8 @@ let zoom=1, pan={x:0,y:0};
 // Touch-specific state
 let touchPanning=false, pinching=false, pinchStartDist=1, pinchStartZoom=1;
 let pinchMid={x:0,y:0}, pinchStartPan={x:0,y:0};
-let touchPending=null; // {id,startX,startY,isGroup} — pending tap, promoted to drag only past a movement threshold
+let pendingTap=null; // {id,startX,startY,isGroup,multi,touch} — a press that is a tap until it moves past a threshold
+let touchLock=false; // after a pinch, ignore the remaining finger until every finger is lifted
 let multiSelectMode=false; // tablet/mobile: tap-to-toggle selection, no Shift key needed
 
 const $=id=>document.getElementById(id);
@@ -759,9 +770,16 @@ const svgEl=$('svg'), world=$('world'), platG=$('plat-g'), snapG=$('snap-g'), gh
 // real touch sequence ends. Without this guard, a tap would fire its touch
 // handler AND then a duplicate mousedown handler moments later — most
 // visibly breaking Multi-Select (toggle on, then immediately toggled back off).
-let lastTouchTime=0;
-window.addEventListener('touchstart',()=>{lastTouchTime=Date.now();},{capture:true,passive:true});
-function isGhostMouseEvent(){return Date.now()-lastTouchTime<700;}
+let lastTouchTime=0, touchesDown=0;
+['touchstart','touchend','touchcancel'].forEach(t=>window.addEventListener(t,e=>{
+  touchesDown=e.touches.length;lastTouchTime=Date.now();   // measured from touch END too
+},{capture:true,passive:true}));
+function isGhostMouseEvent(){
+  const dt=Date.now()-lastTouchTime;
+  return dt<700||(touchesDown>0&&dt<15000);
+}
+// Long-press on touch devices fires 'contextmenu' — never show/act on it
+window.addEventListener('contextmenu',e=>{if(isGhostMouseEvent())e.preventDefault();},true);
 
 // ── INTERACTION RESET ────────────────────────────────────────────────
 function clearDrag(){seatDrag=false;platDragId=null;platResize=false;panning=false;multiDrag=false;multiDragOffsets=[];snapG.innerHTML='';ghostG.innerHTML='';}
@@ -770,9 +788,15 @@ function clearDrag(){seatDrag=false;platDragId=null;platResize=false;panning=fal
 function toggleGrp(h){h.classList.toggle('open');h.nextElementSibling.classList.toggle('open');}
 
 // ── MOBILE SIDEBAR DRAWER ────────────────────────────────────────────
-function toggleSidebar(){$('sb').classList.toggle('open');$('sb-backdrop').classList.toggle('vis');}
-function closeSidebar(){$('sb').classList.remove('open');$('sb-backdrop').classList.remove('vis');}
-function isMobile(){return window.innerWidth<=820||window.innerHeight<=500;}
+function setSidebar(open){
+  $('sb').classList.toggle('open',open);
+  $('sb-backdrop').classList.toggle('vis',open);
+  document.body.classList.toggle('sb-open',open);
+  $('menu-btn').innerHTML=open?'&#10005;':'&#9776;';   // becomes a close button
+}
+function toggleSidebar(){setSidebar(!$('sb').classList.contains('open'));}
+function closeSidebar(){setSidebar(false);}
+function isMobile(){return window.innerWidth<=820||(window.innerHeight<=500&&window.innerWidth>window.innerHeight);}
 
 // ── MULTI-SELECT MODE (tablet/mobile) ────────────────────────────────
 // Toggle-based alternative to Shift+Click, for touch devices with no modifier keys.
@@ -808,7 +832,7 @@ function updateArrBar(){
   if(n>=2)$('arr-count').textContent=n+' selected';
 }
 function openArrangeOptions(){
-  if(isMobile()){$('sb').classList.add('open');$('sb-backdrop').classList.add('vis');}
+  if(isMobile())setSidebar(true);
   setTimeout(()=>{const m=$('mp');if(m)m.scrollIntoView({block:'start'});},isMobile()?280:0);
 }
 
@@ -977,10 +1001,16 @@ function makeSeat(sd){
       clearDrag();deselect();renderAll();toast('Duplicated. Click to select.');
       return;
     }
-    if(e.shiftKey||multiSelectMode){
-      // Shift+click, or Multi-Select mode active: toggle this seat in the selection
+    if(e.shiftKey){
+      // Shift+click: toggle this seat in the selection
       clearDrag();
       toggleSeatInSelection(id);
+      return;
+    }
+    if(multiSelectMode){
+      // Tap toggles; dragging a selected seat moves the whole group
+      clearDrag();
+      pendingTap={id,startX:e.clientX,startY:e.clientY,multi:true,touch:false};
       return;
     }
     // If this seat is part of a multi-selection, start group drag
@@ -1002,7 +1032,8 @@ function makeSeat(sd){
     const t=e.touches[0];
 
     if(multiSelectMode){
-      toggleSeatInSelection(id);
+      // Tap = add/remove from the group. Drag a SELECTED seat = move the whole group.
+      pendingTap={id,startX:t.clientX,startY:t.clientY,multi:true,touch:true};
       return;
     }
 
@@ -1019,8 +1050,8 @@ function makeSeat(sd){
 
     // Don't commit to a drag yet — wait for real movement (see touchmove below).
     // A tap that never moves past the threshold is treated as a plain select.
-    touchPending={
-      id,startX:t.clientX,startY:t.clientY,
+    pendingTap={
+      id,startX:t.clientX,startY:t.clientY,touch:true,
       isGroup:(selIds.size>1&&selIds.has(id))
     };
   },{passive:true});
@@ -1031,6 +1062,7 @@ function makeSeat(sd){
   });
   el.addEventListener('contextmenu',e=>{
     e.preventDefault();e.stopPropagation();
+    if(isGhostMouseEvent())return; // Android fires contextmenu on long-press — not a delete
     snap();seats=seats.filter(s=>s.id!==id);el.remove();
     selIds.delete(id);if(selId===id)deselect();toast('Seat deleted.');
   });
@@ -1085,6 +1117,7 @@ function makePlat(p){
   },{passive:true});
   g.addEventListener('contextmenu',e=>{
     e.preventDefault();e.stopPropagation();
+    if(isGhostMouseEvent())return;
     snap();platforms=platforms.filter(x=>x.id!==p.id);g.remove();
     if(selPlatId===p.id){selPlatId=null;document.body.classList.remove('pp');}toast('Platform deleted.');
   });
@@ -1141,7 +1174,7 @@ function activate(id){
   document.body.classList.remove('pp','mp');document.body.classList.add('ep');
   refreshRings();
   $('el').value=s.label;$('en').value=s.note||'';$('eg').value=s.group;
-  $('le-lbl').value=s.label;$('le-grp').value=s.group;
+  $('le-lbl').value=s.label;$('le-note').value=s.note||'';$('le-grp').value=s.group;
   $('le').classList.add('vis');updateArrBar();
 }
 function selectPlat(id){
@@ -1200,7 +1233,7 @@ function refreshRings(){
 function applyLiveLabel(){
   if(!selId)return;const s=getSeat(selId);if(!s)return;
   const v=$('le-lbl').value.trim();if(!v)return;
-  s.label=v;$('el').value=v;redrawSeat(selId);
+  s.label=v;s.note=$('le-note').value.trim();$('el').value=v;$('en').value=s.note;redrawSeat(selId);
 }
 function applyLiveGroup(){
   if(!selId)return;const s=getSeat(selId);if(!s)return;
@@ -1210,7 +1243,7 @@ function applyEdit(){
   if(!selId)return;const s=getSeat(selId);if(!s)return;
   const v=$('el').value.trim();if(!v)return;
   s.label=v;s.note=$('en').value.trim();s.group=$('eg').value;
-  $('le-lbl').value=v;$('le-grp').value=s.group;redrawSeat(selId);
+  $('le-lbl').value=v;$('le-note').value=s.note;$('le-grp').value=s.group;redrawSeat(selId);
 }
 // Efficient in-place redraw: only update circle style + text
 function redrawSeat(id){
@@ -1484,7 +1517,43 @@ svgEl.addEventListener('mousedown',e=>{
     e.stopPropagation();e.preventDefault();
   }
 },true);
+// Turns a pending press into a real gesture once it has moved far enough.
+// Returns false while it is still just a tap-in-progress.
+function checkPendingDrag(cx,cy,thr){
+  const pt=pendingTap;if(!pt)return true;
+  if(Math.hypot(cx-pt.startX,cy-pt.startY)<thr)return false;
+  pendingTap=null;
+  const sd=getSeat(pt.id);if(!sd)return true;
+  const wc=toW({clientX:cx,clientY:cy});
+  const startGroup=()=>{
+    snap();
+    multiDragOffsets=seats.filter(s=>selIds.has(s.id)).map(s=>({id:s.id,dx:wc.x-s.x,dy:wc.y-s.y}));
+    multiDrag=true;
+  };
+  if(pt.multi){
+    if(selIds.has(pt.id))startGroup();            // drag a selected seat → move the group
+    else{                                        // drag on an unselected seat → pan the view
+      pSX=cx-pan.x;pSY=cy-pan.y;
+      if(pt.touch)touchPanning=true;else panning=true;
+    }
+  }else if(pt.isGroup){
+    startGroup();
+  }else{
+    snap();selIds.clear();selPlatId=null;
+    dDX=wc.x-sd.x;dDY=wc.y-sd.y;
+    seatDrag=true;activate(pt.id);
+  }
+  return true;
+}
+// A press that never moved: plain select (or toggle, in Multi-Select mode)
+function resolvePendingTap(){
+  const pt=pendingTap;if(!pt)return;
+  pendingTap=null;
+  if(pt.multi)toggleSeatInSelection(pt.id);
+  else{selIds.clear();activate(pt.id);}
+}
 function handleMove(e){
+  if(pendingTap&&!pendingTap.touch&&!checkPendingDrag(e.clientX,e.clientY,5))return;
   // Group drag (multi-select)
   if(multiDrag&&multiDragOffsets.length){
     const wc=toW(e);
@@ -1524,7 +1593,7 @@ function handleMove(e){
   }
   if(panning){pan.x=e.clientX-pSX;pan.y=e.clientY-pSY;applyTx();svgEl.style.cursor='grabbing';}
 }
-function handleUp(){clearDrag();svgEl.style.cursor='grab';}
+function handleUp(){resolvePendingTap();clearDrag();svgEl.style.cursor='grab';}
 window.addEventListener('mousemove',handleMove);
 window.addEventListener('mouseup',handleUp);
 svgEl.addEventListener('wheel',e=>{
@@ -1540,6 +1609,7 @@ svgEl.addEventListener('wheel',e=>{
 svgEl.addEventListener('touchstart',e=>{
   if(e.touches.length===2){
     e.preventDefault();clearDrag();
+    pendingTap=null;touchPanning=false;touchLock=true; // a pinch is never a tap, drag or pan
     pinching=true;
     const[t1,t2]=e.touches;
     pinchStartDist=Math.hypot(t2.clientX-t1.clientX,t2.clientY-t1.clientY)||1;
@@ -1549,6 +1619,7 @@ svgEl.addEventListener('touchstart',e=>{
     return;
   }
   if(e.touches.length===1){
+    touchLock=false;
     const onSeat=e.target.closest('[data-id]');
     const onPlat=e.target.closest('[data-pid]');
     if(!onSeat&&!onPlat){
@@ -1572,31 +1643,12 @@ window.addEventListener('touchmove',e=>{
     zoom=newZoom;pan.x=mx-wx*zoom;pan.y=my-wy*zoom;applyTx();
     return;
   }
-  if(e.touches.length!==1)return;
+  if(e.touches.length!==1||touchLock)return;
   const t=e.touches[0];
 
-  // Promote a pending tap to an actual drag only once real movement occurs.
-  // This is what keeps a simple tap from ever nudging a seat.
-  if(touchPending&&!seatDrag&&!multiDrag){
-    const dx=t.clientX-touchPending.startX, dy=t.clientY-touchPending.startY;
-    if(Math.hypot(dx,dy)<10)return; // still just a tap-in-progress — ignore
-    const {id,isGroup}=touchPending;
-    const sd=getSeat(id);
-    touchPending=null;
-    if(sd){
-      if(isGroup){
-        snap();
-        const wc=toW({clientX:t.clientX,clientY:t.clientY});
-        multiDragOffsets=seats.filter(s=>selIds.has(s.id)).map(s=>({id:s.id,dx:wc.x-s.x,dy:wc.y-s.y}));
-        multiDrag=true;
-      }else{
-        snap();selIds.clear();selPlatId=null;
-        const wc=toW({clientX:t.clientX,clientY:t.clientY});
-        dDX=wc.x-sd.x;dDY=wc.y-sd.y;
-        seatDrag=true;activate(id);
-      }
-    }
-  }
+  // Promote a pending tap to a real drag only once actual movement occurs, so a
+  // simple tap can never nudge a seat.
+  if(pendingTap&&pendingTap.touch&&!checkPendingDrag(t.clientX,t.clientY,10))return;
 
   if(touchPanning){
     e.preventDefault();
@@ -1609,14 +1661,14 @@ window.addEventListener('touchmove',e=>{
 },{passive:false});
 
 window.addEventListener('touchend',e=>{
-  // A pending tap that never crossed the drag threshold = a plain select.
-  if(touchPending){
-    const {id}=touchPending;
-    touchPending=null;
-    selIds.clear();activate(id);
-  }
+  resolvePendingTap(); // a press that never crossed the drag threshold = tap
   if(e.touches.length<2)pinching=false;
-  if(e.touches.length===0){touchPanning=false;handleUp();}
+  if(e.touches.length===0){touchLock=false;touchPanning=false;handleUp();}
+});
+// iOS/Android cancel touches for system gestures; without this a drag could stay "stuck on"
+window.addEventListener('touchcancel',()=>{
+  pendingTap=null;pinching=false;touchLock=false;touchPanning=false;
+  handleUp();
 });
 
 // ── KEYBOARD ─────────────────────────────────────────────────────────
@@ -1696,7 +1748,7 @@ function confirmWindBand(){if(confirm('Load Wind Band layout?\nAll changes will 
 
 // ── SAVE / LOAD ──────────────────────────────────────────────────────
 function saveJSON(){
-  const d={version:'3.6',title:$('chart-title').value,seats,platforms,colors:COL};
+  const d={version:'3.7',title:$('chart-title').value,seats,platforms,colors:COL};
   const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(b),a=document.createElement('a');
   a.href=url;a.download=`seating-${Date.now()}.json`;a.click();
@@ -1772,6 +1824,27 @@ if('ontouchstart' in window||navigator.maxTouchPoints>0){
   document.body.classList.add('touch-ui');
 }
 buildHelpLegend();
+
+// Rotation / resize: never leave a stale drawer backdrop over the canvas, and
+// re-fit the chart when a touch device flips between portrait and landscape.
+// (Orientation only — opening the on-screen keyboard must not re-fit the view.)
+let wasLandscape=window.innerWidth>window.innerHeight;
+window.addEventListener('resize',()=>{
+  if(!isMobile())closeSidebar();
+  const land=window.innerWidth>window.innerHeight;
+  if(land!==wasLandscape){
+    wasLandscape=land;
+    if(document.body.classList.contains('touch-ui')){closeSidebar();setTimeout(fitToWindow,250);}
+  }
+});
+// Keep the floating edit bars visible above the on-screen keyboard
+document.addEventListener('focusin',e=>{
+  if(e.target.closest&&e.target.closest('#le,#ple'))document.body.classList.add('kb');
+});
+document.addEventListener('focusout',()=>setTimeout(()=>{
+  const a=document.activeElement;
+  if(!(a&&a.closest&&a.closest('#le,#ple')))document.body.classList.remove('kb');
+},60));
 
 window.addEventListener('load',()=>loadPreset(buildPreset,'Small Wind Ensemble'));
 </script>
