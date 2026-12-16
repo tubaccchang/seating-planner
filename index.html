@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Wind Band Seating Planner v3.7</title>
+<title>Wind Band Seating Planner v4.0</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -288,6 +288,23 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
   body.touch-ui #toast{top:8px}
   body.touch-ui #le,body.touch-ui #ple,body.touch-ui #arr-bar{bottom:44px;right:64px}
 }
+
+/* Percussion plan */
+.pb{display:flex!important;align-items:center;gap:9px;padding:5px 10px 5px 12px!important}
+.pb svg{flex-shrink:0;background:#fff;border:1px solid var(--bd)}
+.pb .pn{flex:1}
+.pb small{font-size:10px;color:var(--mu);white-space:nowrap}
+.pnote{font-size:10px;color:var(--mu);font-style:italic;padding:6px 11px;background:#fff;
+  border-bottom:1px solid var(--bd);line-height:1.5}
+.qa-grid button.qi{display:flex;align-items:center;gap:7px;padding:5px 12px 5px 6px}
+.qa-grid button.qi svg{flex-shrink:0}
+#le-rotbox{display:none;align-items:center;gap:6px}
+#le-rotbox.on{display:inline-flex}
+#le-rotval{font-size:12px;color:var(--mu2);min-width:30px;text-align:center;font-style:normal}
+#ep-rot{width:100%;background:#fff;border:1px solid var(--bd);padding:7px 9px;font-family:var(--f);
+  font-size:14px;outline:none;border-radius:0}
+#scale{margin-left:8px;font-size:11px;white-space:nowrap}
+#sbar{display:inline-block;height:5px;border:1.5px solid var(--mu2);border-top:none;vertical-align:middle;margin-right:4px}
 </style>
 </head>
 <body>
@@ -299,7 +316,7 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
   <div class="ss">
     <div class="brand">Wind Band</div>
     <div class="bsub">Seating Planner</div>
-    <div class="vb">v3.7</div>
+    <div class="vb">v4.0</div>
   </div>
 
   <div class="ss">
@@ -358,6 +375,11 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
       <button class="sb2" onclick="addSeat('percussion','Vibraphone')"><span class="dot" style="background:var(--perc)"></span>Vibraphone</button>
     </div>
     <div class="gh" onclick="toggleGrp(this)">
+      <div class="lft"><span class="dot" style="background:var(--perc)"></span><span style="color:var(--perc)">Percussion Plan <i style="font-size:11px;opacity:.7">(to scale)</i></span></div>
+      <span class="arr">&#9654;</span>
+    </div>
+    <div class="gb" id="perc-list"></div>
+    <div class="gh" onclick="toggleGrp(this)">
       <div class="lft"><span class="dot" style="background:var(--other)"></span><span style="color:var(--other)">Other</span></div>
       <span class="arr">&#9654;</span>
     </div>
@@ -396,6 +418,11 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
       <option value="percussion">Percussion</option>
       <option value="other">Other</option>
     </select>
+    <div id="ep-inst" style="display:none">
+      <div style="font-size:11px;color:var(--mu);margin-bottom:3px;font-style:italic">Rotation (&deg;)</div>
+      <input type="number" id="ep-rot" min="0" max="359" step="5" style="margin-bottom:7px" onchange="setRotation(this.value)"/>
+      <div id="ep-dim" style="font-size:11px;color:var(--mu2);line-height:1.6;margin-bottom:10px;font-style:italic"></div>
+    </div>
     <button class="ab bc" onclick="copySeat()">&#10697; Copy <span style="opacity:.4;font-size:11px">(Ctrl+C)</span></button>
     <button class="ab bd" style="margin-bottom:0" onclick="deleteSelected()">&#10005; Delete <span style="opacity:.4;font-size:11px">(Del)</span></button>
   </div>
@@ -554,6 +581,12 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
       <option value="percussion">Percussion</option>
       <option value="other">Other</option>
     </select>
+    <span id="le-rotbox">
+      <button class="lb la" onclick="rotateSelected(-15)" title="Rotate left 15°">&#8634;15&deg;</button>
+      <span id="le-rotval">0&deg;</span>
+      <button class="lb la" onclick="rotateSelected(15)" title="Rotate right 15°">&#8635;15&deg;</button>
+      <button class="lb la" onclick="rotateSelected(90)" title="Rotate right 90°">&#8635;90&deg;</button>
+    </span>
     <button class="lb la" onclick="applyLiveLabel()">&#10003;</button>
     <button class="lb la" onclick="duplicateSelected()" title="Duplicate">&#10697;</button>
     <button class="lb ld" onclick="deleteSelected()">&#10005;</button>
@@ -592,6 +625,7 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
       <div class="hm-row"><b>&#10697; icon</b> Duplicate the selected seat</div>
       <div class="hm-row"><b>&#8853; button</b> Quick-add a new seat (toolbar)</div>
       <div class="hm-row"><b>&#9776; menu</b> Full toolbox: colors, layouts, save/load</div>
+      <div class="hm-row"><b>Percussion Plan</b> Top-view instruments drawn to scale (100 units = 1 m, a seat = 80 cm). Dashed outline = stand footprint. Select one to rotate it.</div>
       <div class="hm-title" style="margin-top:14px;font-size:13px">Section Colors</div>
       <div id="hm-legend" style="display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:6px"></div>
       <button class="hm-close" onclick="toggleHelp()">Got it</button>
@@ -640,6 +674,8 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
         <button style="border:1px solid var(--perc);color:var(--perc)" onclick="quickAdd('percussion','Marimba')">Marimba</button>
         <button style="border:1px solid var(--perc);color:var(--perc)" onclick="quickAdd('percussion','Vibraphone')">Vibraphone</button>
       </div>
+      <div class="qa-sec" style="color:var(--perc)">Percussion Plan (to scale)</div>
+      <div class="qa-grid" id="qa-perc"></div>
       <div class="qa-sec" style="color:var(--other)">Other</div>
       <div class="qa-grid">
         <button style="border:1px solid var(--other);color:var(--other)" onclick="quickAdd('other','Conductor')">Conductor</button>
@@ -668,7 +704,7 @@ body.touch-ui #ple{top:auto;bottom:50px;left:8px;right:72px;transform:none;width
     Arrows — nudge<br>
     Scroll — zoom
   </div>
-  <div id="zbadge">Zoom: <span id="zval">100%</span></div>
+  <div id="zbadge">Zoom: <span id="zval">100%</span> <span id="scale"><i id="sbar"></i><span id="slab">1 m</span></span></div>
   <div id="toast"></div>
 </div>
 
@@ -745,6 +781,209 @@ function buildWindBand(){
   r6.forEach((l,i)=>mk(cx-(r6.length-1)*sp/2+i*sp, COND_Y+660, 'percussion', l));
 
   return s;
+}
+
+// ── PERCUSSION PLAN LIBRARY ──────────────────────────────────────────
+// Top views built from simple geometry at TRUE SCALE: 1 unit = 1 cm, so the
+// standard seat (Ø 80 units) stands for an 80 cm player footprint and every
+// instrument below is drawn in the same units. The player sits at the bottom
+// of each drawing, facing up toward the conductor.
+// Shape tuples:  ['c',cx,cy,r,style]  ['e',cx,cy,rx,ry,style]
+//                ['r',x,y,w,h,style,rx]  ['l',x1,y1,x2,y2,style]  ['p',[[x,y]…],style]
+// Styles: body head metal bar frame nofill dim(stand footprint) dot line
+function malletShapes(o){
+  // Keyboard instruments: tapered frame, natural bars in front, accidentals behind
+  const S=[],w=o.w,x0=-w/2,D=t=>o.hB+(o.hT-o.hB)*t;
+  if(o.foot)S.push(['r',-o.foot[0]/2,-o.foot[1]/2,o.foot[0],o.foot[1],'dim',6]);
+  S.push(['p',[[x0,-o.hB/2],[x0+w,-o.hT/2],[x0+w,o.hT/2],[x0,o.hB/2]],'frame']);
+  const m=3,gap=0.8,n=o.nat,avail=w-2*m-gap*(n-1),wts=[];let sum=0;
+  for(let i=0;i<n;i++){const k=1.45-0.8*(n>1?i/(n-1):0);wts.push(k);sum+=k;}
+  const names='CDEFGAB',si=names.indexOf(o.start);
+  let x=x0+m;
+  for(let i=0;i<n;i++){
+    const bw=avail*wts[i]/sum,d=D((x+bw/2-x0)/w),ln=d*0.56;
+    S.push(['r',x,d/2-m-ln,bw,ln,'bar',1]);
+    if(i<n-1&&'CDFGA'.includes(names[(si+i)%7])){
+      const ax=x+bw+gap/2,ad=D((ax-x0)/w),aw=bw*0.6;
+      S.push(['r',ax-aw/2,-ad/2+m,aw,ad*0.38,'bar',1]);
+    }
+    x+=bw+gap;
+  }
+  if(o.pedal)S.push(['r',x0+6,o.hB/2+1,18,11,'body',2]);
+  return S;
+}
+function timpShapes(cm){
+  const rf=(cm+8)/2;                       // legs spread ~4 cm beyond the bowl
+  return [['c',0,0,rf,'dim'],['c',0,0,cm/2,'body'],['c',0,0,cm/2-4,'head'],['c',0,0,2.5,'dot'],
+          ['r',-7,rf-4,14,13,'body',2]];     // pedal on the player's side
+}
+function chimeShapes(){
+  const S=[['r',-80,-31,160,62,'frame',4]],nx=i=>-68+i*13.6;
+  for(let i=0;i<11;i++)S.push(['c',nx(i),11,2.6,'dot']);
+  [0,1,3,4,5,7,8].forEach(i=>S.push(['c',(nx(i)+nx(i+1))/2,-11,2.6,'dot']));
+  S.push(['r',-86,24,18,12,'body',2]);       // damper pedal
+  return S;
+}
+function windchimeShapes(){
+  const S=[['e',0,0,34,24,'dim'],['r',-27,-3,54,6,'body',3]];
+  for(let i=0;i<9;i++)S.push(['c',-24+i*6,0,1.8,'dot']);
+  return S;
+}
+const PERC_LIB={
+  drumset:{name:'Drum Set',label:'Drum Set',
+    spec:'5-piece kit: 22″ bass drum, 12″/13″ toms, 16″ floor tom, 14″ snare, 14″ hi-hat, 16″ crash, 20″ ride, throne',
+    shapes:[['c',0,52,18,'body'],['r',-28,-12,56,42,'body',3],['r',-28,26,56,4,'head',1],
+      ['c',-16,-4,15.3,'head'],['c',17,-4,16.5,'head'],['c',-48,26,18,'head'],['c',52,18,20.3,'head'],
+      ['c',-84,8,17.8,'metal'],['c',-84,8,2.5,'dot'],['c',-48,-38,20.3,'metal'],['c',-48,-38,2.5,'dot'],
+      ['c',50,-40,25.4,'metal'],['c',50,-40,3,'dot']]},
+  timp32:{name:'Timpani 32″',label:'Timp 32″',spec:'Head Ø 81 cm (32″), pedal on the player side',shapes:timpShapes(81)},
+  timp29:{name:'Timpani 29″',label:'Timp 29″',spec:'Head Ø 74 cm (29″), pedal on the player side',shapes:timpShapes(74)},
+  timp26:{name:'Timpani 26″',label:'Timp 26″',spec:'Head Ø 66 cm (26″), pedal on the player side',shapes:timpShapes(66)},
+  timp23:{name:'Timpani 23″',label:'Timp 23″',spec:'Head Ø 58 cm (23″), pedal on the player side',shapes:timpShapes(58)},
+  timp20:{name:'Timpani 20″',label:'Timp 20″',spec:'Head Ø 51 cm (20″), pedal on the player side',shapes:timpShapes(51)},
+  bassdrum:{name:'Bass Drum',label:'Bass Drum',spec:'36″ × 18″ concert bass drum in a stand (Ø 91 cm), batter head toward the player',
+    shapes:[['r',-52,-33,104,66,'dim',6],['r',-45.5,-23,91,46,'body',3],['r',-45.5,17,91,6,'head',1]]},
+  snare:{name:'Snare Drum',label:'Snare Drum',spec:'14″ × 6.5″ concert snare on a stand (Ø 36 cm)',
+    shapes:[['c',0,0,29,'dim'],['c',0,0,18,'body'],['c',0,0,15.5,'head']]},
+  crash:{name:'Crash Cymbal',label:'Crash Cym.',spec:'18″ crash cymbal on a stand (Ø 46 cm)',
+    shapes:[['c',0,0,32,'dim'],['c',0,0,22.9,'metal'],['c',0,0,3,'dot']]},
+  susp:{name:'Suspended Cymbal',label:'Susp. Cym.',spec:'20″ suspended cymbal on a boom stand (Ø 51 cm)',
+    shapes:[['c',0,0,36,'dim'],['c',0,0,25.4,'metal'],['c',0,0,3.5,'dot'],['l',0,0,0,-36,'line']]},
+  windchimes:{name:'Windchimes',label:'Windchimes',spec:'Bar chimes / mark tree on a stand, ~55 cm wide',shapes:windchimeShapes()},
+  chimes:{name:'Chimes',label:'Chimes',spec:'Tubular bells, 1½ octaves (18 tubes) in a frame, damper pedal at left',shapes:chimeShapes()},
+  glock:{name:'Glockenspiel',label:'Glockenspiel',spec:'Orchestral glockenspiel, 2½ octaves, on a stand',
+    shapes:malletShapes({w:90,hB:34,hT:34,nat:18,start:'G',foot:[100,44]})},
+  xylo:{name:'Xylophone',label:'Xylophone',spec:'Concert xylophone, 3½ octaves, on a rolling frame',
+    shapes:malletShapes({w:125,hB:58,hT:44,nat:26,start:'F',foot:[140,64]})},
+  marimba:{name:'Marimba',label:'Marimba',spec:'Concert marimba, 4⅓ octaves (low end at the player\'s left)',
+    shapes:malletShapes({w:172,hB:76,hT:54,nat:30,start:'A',foot:[190,86]})},
+  vibes:{name:'Vibraphone',label:'Vibraphone',spec:'3-octave vibraphone, damper pedal at the front left',
+    shapes:malletShapes({w:118,hB:50,hT:50,nat:22,start:'F',foot:[135,72],pedal:true})},
+  trap:{name:'Trap Table',label:'Trap Table',spec:'Accessory table 150 × 60 cm (triangle, tambourine, blocks…)',
+    shapes:[['r',-75,-30,150,60,'body',3],['r',-69,-24,138,48,'dim',2]]},
+  bongos:{name:'Bongos',label:'Bongos',spec:'7¼″ + 8⅝″ bongos on a stand',
+    shapes:[['e',0,0,30,26,'dim'],['c',-10.4,0,9.2,'head'],['c',10.6,0,10.95,'head']]},
+  congas:{name:'Congas',label:'Congas',spec:'11″ quinto + 11¾″ conga on a double stand',
+    shapes:[['r',-37,-24,74,48,'dim',8],['c',-15.5,0,14,'head'],['c',15.5,0,15.2,'head']]}
+};
+const PERC_ORDER=['drumset','timp32','timp29','timp26','timp23','timp20','bassdrum','snare','crash','susp',
+  'windchimes','chimes','glock','xylo','marimba','vibes','trap','bongos','congas'];
+
+function mkEl(tag,attrs){const e=document.createElementNS(NS,tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);return e;}
+function shapeStyle(st,g){
+  switch(st){
+    case 'body': return{fill:g.bg,stroke:g.c,'stroke-width':2};
+    case 'head': return{fill:'#fff',stroke:g.c,'stroke-width':1.5};
+    case 'metal':return{fill:'rgba(201,162,39,0.28)',stroke:g.c,'stroke-width':1.5};
+    case 'bar':  return{fill:'#fff',stroke:g.c,'stroke-width':1};
+    case 'frame':return{fill:g.bg,stroke:g.c,'stroke-width':2};
+    case 'nofill':return{fill:'none',stroke:g.c,'stroke-width':1.5};
+    case 'dim':  return{fill:'none',stroke:g.c,'stroke-width':1,'stroke-dasharray':'5,4',opacity:0.55};
+    case 'dot':  return{fill:g.c,stroke:'none'};
+    default:     return{fill:'none',stroke:g.c,'stroke-width':1.5};   // 'line'
+  }
+}
+function shapeEl(sh,g){
+  const t=sh[0];let e;
+  if(t==='c')      e=mkEl('circle',{cx:sh[1],cy:sh[2],r:sh[3]}),setA(e,shapeStyle(sh[4],g));
+  else if(t==='e') e=mkEl('ellipse',{cx:sh[1],cy:sh[2],rx:sh[3],ry:sh[4]}),setA(e,shapeStyle(sh[5],g));
+  else if(t==='r'){e=mkEl('rect',{x:sh[1],y:sh[2],width:sh[3],height:sh[4]});if(sh[6])e.setAttribute('rx',sh[6]);setA(e,shapeStyle(sh[5],g));}
+  else if(t==='l') e=mkEl('line',{x1:sh[1],y1:sh[2],x2:sh[3],y2:sh[4]}),setA(e,shapeStyle(sh[5],g));
+  else             e=mkEl('polygon',{points:sh[1].map(p=>p[0]+','+p[1]).join(' ')}),setA(e,shapeStyle(sh[2],g));
+  return e;
+}
+function setA(e,a){for(const k in a)e.setAttribute(k,a[k]);}
+
+const _instInfo={};
+function instInfo(key){
+  if(_instInfo[key])return _instInfo[key];
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  const ex=(x,y)=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);};
+  PERC_LIB[key].shapes.forEach(sh=>{
+    const t=sh[0];
+    if(t==='c'){ex(sh[1]-sh[3],sh[2]-sh[3]);ex(sh[1]+sh[3],sh[2]+sh[3]);}
+    else if(t==='e'){ex(sh[1]-sh[3],sh[2]-sh[4]);ex(sh[1]+sh[3],sh[2]+sh[4]);}
+    else if(t==='r'){ex(sh[1],sh[2]);ex(sh[1]+sh[3],sh[2]+sh[4]);}
+    else if(t==='l'){ex(sh[1],sh[2]);ex(sh[3],sh[4]);}
+    else sh[1].forEach(q=>ex(q[0],q[1]));
+  });
+  return _instInfo[key]={w:x1-x0,h:y1-y0,ox:(x0+x1)/2,oy:(y0+y1)/2};
+}
+function isInst(s){return !!(s&&s.kind&&PERC_LIB[s.kind]);}
+// axis-aligned half-extents of an instrument after rotation
+function instAABB(s){
+  const i=instInfo(s.kind),a=(s.rot||0)*Math.PI/180,c=Math.abs(Math.cos(a)),n=Math.abs(Math.sin(a));
+  return{hw:(i.w*c+i.h*n)/2,hh:(i.w*n+i.h*c)/2};
+}
+function seatHalf(s){if(isInst(s)){const a=instAABB(s);return{hw:a.hw,hh:a.hh};}return{hw:R,hh:R};}
+// bounds incl. the label under an instrument
+function seatBounds(s){const h=seatHalf(s);return{l:s.x-h.hw,r:s.x+h.hw,t:s.y-h.hh,b:s.y+h.hh+(isInst(s)?30:0)};}
+function dupDX(s){return isInst(s)?Math.round(seatHalf(s).hw*2+14):R*2.2;}
+
+// Inner content of an instrument seat: rotated top view + upright labels
+function instrNode(sd,g,sel,forExport){
+  const info=instInfo(sd.kind),def=PERC_LIB[sd.kind],ah=instAABB(sd);
+  const F=mkEl('g'),rg=mkEl('g',{transform:`rotate(${sd.rot||0})`});
+  const so=mkEl('rect',{x:-info.w/2-5,y:-info.h/2-5,width:info.w+10,height:info.h+10,rx:7,
+    fill:forExport?'none':'transparent',stroke:sel?SEL_C:'none','stroke-width':sel?3.8:2.5});
+  if(!forExport){so.setAttribute('class','so');so.setAttribute('data-inst','1');if(sel)so.setAttribute('filter','url(#glow)');}
+  rg.appendChild(so);
+  const sg=mkEl('g',{transform:`translate(${-info.ox},${-info.oy})`});
+  def.shapes.forEach(sh=>sg.appendChild(shapeEl(sh,g)));
+  rg.appendChild(sg);F.appendChild(rg);
+  // Label with a white halo: a white copy underneath, the coloured text on top
+  // (more portable than paint-order, and safe in the PNG export too)
+  const mkT=(txt,y,fs,bold)=>{
+    const str=txt.length>24?txt.slice(0,23)+'…':txt;
+    const base={x:0,y:y,'text-anchor':'middle','font-family':FONT,'font-size':fs,
+      'font-weight':bold?'bold':'normal','pointer-events':'none'};
+    const gT=mkEl('g');
+    const halo=mkEl('text',Object.assign({},base,{fill:'#fff',stroke:'#fff','stroke-width':4,'stroke-linejoin':'round'}));
+    halo.textContent=str;
+    const main=mkEl('text',Object.assign({},base,{fill:g.c}));
+    main.textContent=str;
+    gT.appendChild(halo);gT.appendChild(main);return gT;
+  };
+  F.appendChild(mkT(sd.label,ah.hh+15,12,true));
+  if(sd.note&&sd.note.trim())F.appendChild(mkT(sd.note.trim(),ah.hh+28,11,false));
+  return F;
+}
+function instThumb(key,bw,bh){
+  const info=instInfo(key),g=COL.percussion,pad=3,vw=info.w+pad*2,vh=info.h+pad*2,sc=Math.min(bw/vw,bh/vh);
+  const svg=mkEl('svg',{viewBox:`${-vw/2} ${-vh/2} ${vw} ${vh}`,width:Math.max(8,vw*sc),height:Math.max(8,vh*sc)});
+  const gg=mkEl('g',{transform:`translate(${-info.ox},${-info.oy})`});
+  PERC_LIB[key].shapes.forEach(sh=>gg.appendChild(shapeEl(sh,g)));
+  svg.appendChild(gg);return svg;
+}
+function buildPercMenus(){
+  const L=$('perc-list'),Q=$('qa-perc');
+  if(L){
+    L.innerHTML='';
+    const note=document.createElement('div');note.className='pnote';
+    note.textContent='Top views to scale: 1 unit = 1 cm (a seat is Ø 80 cm). Dashed = stand footprint.';
+    L.appendChild(note);
+    PERC_ORDER.forEach(k=>{
+      const d=PERC_LIB[k],i=instInfo(k);
+      const b=document.createElement('button');b.className='sb2 pb';b.title=d.spec;
+      b.onclick=()=>addInstrument(k);
+      b.appendChild(instThumb(k,46,30));
+      const sp=document.createElement('span');sp.className='pn';sp.textContent=d.name;b.appendChild(sp);
+      const sm=document.createElement('small');sm.textContent=Math.round(i.w)+'×'+Math.round(i.h);b.appendChild(sm);
+      L.appendChild(b);
+    });
+  }
+  if(Q){
+    Q.innerHTML='';
+    PERC_ORDER.forEach(k=>{
+      const d=PERC_LIB[k];
+      const b=document.createElement('button');b.className='qi';
+      b.style.cssText='border:1px solid var(--perc);color:var(--perc)';
+      b.onclick=()=>quickAddInst(k);
+      b.appendChild(instThumb(k,34,24));
+      b.appendChild(document.createTextNode(d.name));
+      Q.appendChild(b);
+    });
+  }
 }
 
 // ── STATE ────────────────────────────────────────────────────────────
@@ -848,6 +1087,7 @@ function updateLegend(){
     r.style.color=COL[g].c;r.querySelector('.ldot').style.background=COL[g].c;
   });
   buildHelpLegend();
+  buildPercMenus();
 }
 function buildHelpLegend(){
   const names={woodwind:'Woodwind',brass:'Brass',percussion:'Percussion',other:'Other'};
@@ -871,9 +1111,21 @@ function applyTx(){
   const t=`translate(${pan.x},${pan.y}) scale(${zoom})`;
   world.setAttribute('transform',t);platG.setAttribute('transform',t);snapG.setAttribute('transform',t);ghostG.setAttribute('transform',t);
   $('zval').textContent=Math.round(zoom*100)+'%';
+  // scale bar: longest "nice" length (cm) that stays under ~120 px
+  const cands=[1000,500,200,100,50,25,10];let L=10;
+  for(const c of cands){if(c*zoom<=120){L=c;break;}}
+  $('sbar').style.width=(L*zoom)+'px';
+  $('slab').textContent=L>=100?(L/100)+' m':L+' cm';
 }
 function getSeat(id){return seats.find(s=>s.id===id);}
-function overlaps(x,y,ex){return seats.some(s=>s.id!==ex&&Math.hypot(s.x-x,s.y-y)<R*1.95);}
+// Round seats can't be dragged onto each other; instruments (big, irregular, often
+// meant to sit close or interlock) move freely and never block anything.
+function overlaps(x,y,ex){
+  const me=ex==null?null:getSeat(ex);
+  if(me&&isInst(me))return false;
+  return seats.some(s=>s.id!==ex&&!isInst(s)&&Math.hypot(s.x-x,s.y-y)<R*1.95);
+}
+function seatsInDrawOrder(){return [...seats].sort((a,b)=>(isInst(b)?1:0)-(isInst(a)?1:0));}  // instruments under seats
 
 // Snap to: seat centres, midpoints between seat pairs, platform edges
 function snapXY(rx,ry,ex=[]){
@@ -983,13 +1235,17 @@ function makeSeat(sd){
   el.setAttribute('data-id',id);el.setAttribute('transform',`translate(${sd.x},${sd.y})`);
   el.style.cursor='grab';
   const isSel=id===selId,isMul=selIds.has(id);
-  const c=document.createElementNS(NS,'circle');
-  c.setAttribute('r',R);c.setAttribute('fill',g.bg);
-  c.setAttribute('stroke',(isSel||isMul)?SEL_C:g.bd);
-  c.setAttribute('stroke-width',(isSel||isMul)?'3.8':'2.5');
-  c.setAttribute('class','so');
-  if(isSel||isMul)c.setAttribute('filter','url(#glow)');
-  el.appendChild(c);el.appendChild(seatText(sd,g));
+  if(isInst(sd)){
+    el.appendChild(instrNode(sd,g,isSel||isMul,false));
+  }else{
+    const c=document.createElementNS(NS,'circle');
+    c.setAttribute('r',R);c.setAttribute('fill',g.bg);
+    c.setAttribute('stroke',(isSel||isMul)?SEL_C:g.bd);
+    c.setAttribute('stroke-width',(isSel||isMul)?'3.8':'2.5');
+    c.setAttribute('class','so');
+    if(isSel||isMul)c.setAttribute('filter','url(#glow)');
+    el.appendChild(c);el.appendChild(seatText(sd,g));
+  }
 
   el.addEventListener('mousedown',e=>{
     if(isGhostMouseEvent())return;
@@ -997,7 +1253,7 @@ function makeSeat(sd){
     if(e.altKey){
       // Alt+Click: duplicate — no auto-select
       const src=getSeat(id);if(!src)return;
-      snap();seats.push({...src,id:idC++,x:src.x+R*2.2,y:src.y});
+      snap();seats.push({...src,id:idC++,x:src.x+dupDX(src),y:src.y});
       clearDrag();deselect();renderAll();toast('Duplicated. Click to select.');
       return;
     }
@@ -1145,13 +1401,13 @@ function renderAll(){
   world.querySelectorAll('[data-id]').forEach(e=>e.remove());
   platG.innerHTML='';
   platforms.forEach(p=>platG.appendChild(makePlat(p)));
-  seats.forEach(s=>world.appendChild(makeSeat(s)));
+  seatsInDrawOrder().forEach(s=>world.appendChild(makeSeat(s)));
   refreshRings();
 }
 // renderSeats: rebuild only seats (used by colour update)
 function renderSeats(){
   world.querySelectorAll('[data-id]').forEach(e=>e.remove());
-  seats.forEach(s=>world.appendChild(makeSeat(s)));
+  seatsInDrawOrder().forEach(s=>world.appendChild(makeSeat(s)));
   refreshRings();
 }
 function initWorld(){
@@ -1164,7 +1420,7 @@ function initWorld(){
   tt.textContent=$('chart-title').value.toUpperCase();
   world.appendChild(tt);
   platforms.forEach(p=>platG.appendChild(makePlat(p)));
-  seats.forEach(s=>world.appendChild(makeSeat(s)));
+  seatsInDrawOrder().forEach(s=>world.appendChild(makeSeat(s)));
 }
 
 // ── SELECTION ────────────────────────────────────────────────────────
@@ -1175,7 +1431,7 @@ function activate(id){
   refreshRings();
   $('el').value=s.label;$('en').value=s.note||'';$('eg').value=s.group;
   $('le-lbl').value=s.label;$('le-note').value=s.note||'';$('le-grp').value=s.group;
-  $('le').classList.add('vis');updateArrBar();
+  $('le').classList.add('vis');updateArrBar();syncInstPanels(s);
 }
 function selectPlat(id){
   selId=null;selIds.clear();selPlatId=id;
@@ -1202,11 +1458,12 @@ function deselect(){
 }
 function refreshRings(){
   world.querySelectorAll('.so').forEach(el=>{
-    const pid=+el.parentElement.getAttribute('data-id'),s=getSeat(pid);if(!s)return;
-    const iS=s.id===selId,iM=selIds.has(s.id);
-    el.setAttribute('stroke',(iS||iM)?SEL_C:COL[s.group].bd);
-    el.setAttribute('stroke-width',(iS||iM)?'3.8':'2.5');
-    if(iS||iM)el.setAttribute('filter','url(#glow)');else el.removeAttribute('filter');
+    const gEl=el.closest('[data-id]');if(!gEl)return;
+    const s=getSeat(+gEl.getAttribute('data-id'));if(!s)return;
+    const on=s.id===selId||selIds.has(s.id);
+    el.setAttribute('stroke',on?SEL_C:(el.hasAttribute('data-inst')?'none':COL[s.group].bd));
+    el.setAttribute('stroke-width',on?'3.8':'2.5');
+    if(on)el.setAttribute('filter','url(#glow)');else el.removeAttribute('filter');
   });
   // Order badges (1, 2, 3 …) — the arrange tools place seats in THIS order
   world.querySelectorAll('.ord').forEach(e=>e.remove());
@@ -1215,7 +1472,8 @@ function refreshRings(){
       const gEl=world.querySelector(`[data-id="${sid}"]`);if(!gEl)return;
       const b=document.createElementNS(NS,'g');
       b.setAttribute('class','ord');b.setAttribute('pointer-events','none');
-      b.setAttribute('transform','translate(29,-29)');
+      const so=getSeat(sid),hf=isInst(so)?seatHalf(so):null;
+      b.setAttribute('transform',hf?`translate(${hf.hw},${-hf.hh})`:'translate(29,-29)');
       const bc=document.createElementNS(NS,'circle');
       bc.setAttribute('r','11');bc.setAttribute('fill',SEL_C);
       bc.setAttribute('stroke','#fff');bc.setAttribute('stroke-width','1.5');
@@ -1249,6 +1507,7 @@ function applyEdit(){
 function redrawSeat(id){
   const s=getSeat(id);if(!s)return;
   const el=world.querySelector(`[data-id="${id}"]`);if(!el)return;
+  if(isInst(s)){const ne=makeSeat(s);el.replaceWith(ne);refreshRings();return;}
   const g=COL[s.group];
   const c=el.querySelector('circle');
   c.setAttribute('fill',g.bg);c.setAttribute('stroke',id===selId?SEL_C:g.bd);
@@ -1263,7 +1522,7 @@ function deleteSelected(){
 function duplicateSelected(){
   if(!selId){toast('Select a seat first.');return;}
   const src=getSeat(selId);if(!src)return;
-  snap();seats.push({...src,id:idC++,x:src.x+R*2.2,y:src.y});
+  snap();seats.push({...src,id:idC++,x:src.x+dupDX(src),y:src.y});
   clearDrag();deselect();renderAll();toast('Duplicated.');
 }
 
@@ -1327,8 +1586,16 @@ function arpCompute(){
   if(arpMode==='line'){
     // 1st selected → leftmost (or topmost), then in selection order
     const sp=+$('arp-line-sp').value||95;
-    const dir=$('arp-dir').value;
-    raw=sel.map((s,i)=>dir==='h'?{x:i*sp,y:0}:{x:0,y:i*sp});
+    const horiz=$('arp-dir').value==='h';
+    // Neighbours keep a constant clear gap (15 for round seats = the old 95 spacing),
+    // measured from each item's real footprint, so big instruments never collide.
+    const gap=Math.max(0,sp-R*2);
+    let cur=0,prev=0;
+    raw=sel.map((s,i)=>{
+      const h=seatHalf(s),hf=horiz?h.hw:h.hh;
+      cur=i===0?0:cur+prev+gap+hf;prev=hf;
+      return horiz?{x:cur,y:0}:{x:0,y:cur};
+    });
   }else{
     // Stage arc: every neighbouring pair is exactly `chord` apart.
     // Angle step is constant, radius is derived from the chord so spacing is
@@ -1367,8 +1634,15 @@ function arpPreview(){
   positions.forEach((pos,i)=>{
     const s=sel[i];if(!s)return;
     const g=COL[s.group];
-    const c=document.createElementNS(NS,'circle');
-    c.setAttribute('cx',pos.x);c.setAttribute('cy',pos.y);c.setAttribute('r',R);
+    let c;
+    if(isInst(s)){
+      const h=seatHalf(s);c=document.createElementNS(NS,'rect');
+      c.setAttribute('x',pos.x-h.hw);c.setAttribute('y',pos.y-h.hh);
+      c.setAttribute('width',h.hw*2);c.setAttribute('height',h.hh*2);c.setAttribute('rx','6');
+    }else{
+      c=document.createElementNS(NS,'circle');
+      c.setAttribute('cx',pos.x);c.setAttribute('cy',pos.y);c.setAttribute('r',R);
+    }
     c.setAttribute('fill',g.bg);c.setAttribute('stroke',g.c);
     c.setAttribute('stroke-width','1.5');c.setAttribute('stroke-dasharray','6,3');
     c.setAttribute('opacity','0.45');ghostG.appendChild(c);
@@ -1408,7 +1682,8 @@ function arrangeNow(mode,shape){
 // ── GHOST EQUIDISTANT HINT (single seat drag) ────────────────────────
 function updateGhostHint(dragId,sx,sy){
   ghostG.innerHTML='';
-  const others=seats.filter(s=>s.id!==dragId);
+  if(isInst(getSeat(dragId)))return;
+  const others=seats.filter(s=>s.id!==dragId&&!isInst(s));
   if(others.length<2)return;
   const BAND=R*2.5;
   const rowH=others.filter(o=>Math.abs(o.y-sy)<BAND).sort((a,b)=>a.x-b.x);
@@ -1479,6 +1754,48 @@ function addSeat(group,label){
   toast(label+' added. Click to select.');
 }
 
+// ── PERCUSSION PLAN: add / rotate ────────────────────────────────────
+function addInstrument(key){
+  const def=PERC_LIB[key];if(!def)return;
+  clearDrag();
+  const info=instInfo(key);
+  const cx=(svgEl.clientWidth/2-pan.x)/zoom,cy=(svgEl.clientHeight/2-pan.y)/zoom;
+  const clash=(px,py)=>seats.some(s=>{
+    if(!isInst(s))return false;const h=seatHalf(s);
+    return Math.abs(s.x-px)<h.hw+info.w/2&&Math.abs(s.y-py)<h.hh+info.h/2;
+  });
+  let x=Math.round(cx),y=Math.round(cy);
+  search:for(const j of [0,1,-1,2])for(const i of [0,1,-1,2,-2,3,-3]){
+    const px=Math.round(cx+i*(info.w+16)),py=Math.round(cy+j*(info.h+34));
+    if(!clash(px,py)){x=px;y=py;break search;}
+  }
+  snap();
+  seats.push({id:idC++,x,y,group:'percussion',label:def.label,note:'',kind:key,rot:0});
+  deselect();renderAll();
+  if(isMobile())closeSidebar();
+  toast(def.name+' added — '+Math.round(info.w)+' × '+Math.round(info.h)+' cm.');
+}
+function quickAddInst(key){addInstrument(key);closeQuickAdd();}
+function rotateSelected(d){
+  if(!selId)return;const s=getSeat(selId);if(!isInst(s))return;
+  snap();s.rot=(((s.rot||0)+d)%360+360)%360;redrawSeat(selId);syncInstPanels(s);
+}
+function setRotation(v){
+  if(!selId)return;const s=getSeat(selId);if(!isInst(s))return;
+  snap();s.rot=(((+v||0)%360)+360)%360;redrawSeat(selId);syncInstPanels(s);
+}
+function syncInstPanels(s){
+  const inst=isInst(s);
+  $('le-rotbox').classList.toggle('on',inst);
+  $('ep-inst').style.display=inst?'block':'none';
+  if(inst){
+    const i=instInfo(s.kind),d=PERC_LIB[s.kind];
+    $('le-rotval').textContent=Math.round(s.rot||0)+'°';
+    $('ep-rot').value=Math.round(s.rot||0);
+    $('ep-dim').textContent=d.name+' — footprint '+Math.round(i.w)+' × '+Math.round(i.h)+' cm. '+d.spec+'.';
+  }
+}
+
 // ── COPY / PASTE ─────────────────────────────────────────────────────
 // ── HELP MODAL ───────────────────────────────────────────────────────
 function toggleHelp(){$('help-modal').classList.toggle('vis');}
@@ -1491,15 +1808,19 @@ function quickAdd(group,label){addSeat(group,label);closeQuickAdd();}
 function copySeat(){
   if(!selId){toast('Select a seat first.');return;}
   const s=getSeat(selId);if(!s)return;
-  clipboard={label:s.label,group:s.group,note:s.note||''};toast('Copied: '+s.label);
+  clipboard={label:s.label,group:s.group,note:s.note||'',kind:s.kind||null,rot:s.rot||0};toast('Copied: '+s.label);
 }
 function pasteSeat(){
   if(!clipboard){toast('Nothing copied.');return;}
   clearDrag();
   const cx=(svgEl.clientWidth/2-pan.x)/zoom,cy=(svgEl.clientHeight/2-pan.y)/zoom;
-  let px=Math.round(cx+R*2.2),py=Math.round(cy),t=0;
-  while(overlaps(px,py,null)&&t++<20)px+=R*2+2;
-  snap();seats.push({id:idC++,x:px,y:py,group:clipboard.group,label:clipboard.label,note:clipboard.note});
+  const pk=clipboard.kind&&PERC_LIB[clipboard.kind]?clipboard.kind:null;
+  let px=Math.round(cx+(pk?instInfo(pk).w/2+20:R*2.2)),py=Math.round(cy),t=0;
+  if(!pk)while(overlaps(px,py,null)&&t++<20)px+=R*2+2;
+  snap();
+  const ns={id:idC++,x:px,y:py,group:clipboard.group,label:clipboard.label,note:clipboard.note};
+  if(pk){ns.kind=pk;ns.rot=clipboard.rot||0;}
+  seats.push(ns);
   deselect();renderAll();
   if(isMobile())closeSidebar();
   toast('Pasted: '+clipboard.label+'. Click to select.');
@@ -1713,8 +2034,9 @@ function fitToWindow(){
   const PAD=90;
   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
   seats.forEach(s=>{
-    minX=Math.min(minX,s.x-R);maxX=Math.max(maxX,s.x+R);
-    minY=Math.min(minY,s.y-R);maxY=Math.max(maxY,s.y+R);
+    const b=seatBounds(s);
+    minX=Math.min(minX,b.l);maxX=Math.max(maxX,b.r);
+    minY=Math.min(minY,b.t);maxY=Math.max(maxY,b.b);
   });
   platforms.forEach(p=>{
     minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x+p.w);
@@ -1748,7 +2070,7 @@ function confirmWindBand(){if(confirm('Load Wind Band layout?\nAll changes will 
 
 // ── SAVE / LOAD ──────────────────────────────────────────────────────
 function saveJSON(){
-  const d={version:'3.7',title:$('chart-title').value,seats,platforms,colors:COL};
+  const d={version:'4.0',title:$('chart-title').value,seats,platforms,colors:COL};
   const b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
   const url=URL.createObjectURL(b),a=document.createElement('a');
   a.href=url;a.download=`seating-${Date.now()}.json`;a.click();
@@ -1773,13 +2095,18 @@ function loadJSON(input){
 }
 
 // ── EXPORT PNG ───────────────────────────────────────────────────────
+let lastExportSVG='';
 function exportPNG(){
   if(!seats.length){toast('No seats to export.');return;}
   const PAD=70,SC=2;
-  const allX=seats.map(s=>s.x),allY=seats.map(s=>s.y);
   const cond=seats.find(s=>s.label==='Conductor');
-  let minX=Math.min(...allX)-R-PAD,maxX=Math.max(...allX)+R+PAD;
-  let minY=Math.min(...allY)-R-PAD-20,maxY=Math.max(...allY)+R+PAD+20;
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  seats.forEach(s=>{
+    const b=seatBounds(s);
+    minX=Math.min(minX,b.l);maxX=Math.max(maxX,b.r);
+    minY=Math.min(minY,b.t);maxY=Math.max(maxY,b.b);
+  });
+  minX-=PAD;maxX+=PAD;minY-=PAD+20;maxY+=PAD+20;
   platforms.forEach(p=>{minX=Math.min(minX,p.x-PAD);maxX=Math.max(maxX,p.x+p.w+PAD);minY=Math.min(minY,p.y-PAD);maxY=Math.max(maxY,p.y+p.h+PAD);});
   if(cond){const hw=Math.max(cond.x-minX,maxX-cond.x);minX=cond.x-hw;maxX=cond.x+hw;}
   const W=Math.round(maxX-minX),H=Math.round(maxY-minY);
@@ -1798,14 +2125,20 @@ function exportPNG(){
     pr.setAttribute('fill','rgba(138,112,96,0.08)');pr.setAttribute('stroke','rgba(138,112,96,0.4)');pr.setAttribute('stroke-width','1.5');pr.setAttribute('stroke-dasharray','7,4');
     pg.appendChild(pr);g.appendChild(pg);
   });
-  seats.forEach(s=>{
+  seatsInDrawOrder().forEach(s=>{
     const sg=COL[s.group];
     const gg=document.createElementNS(NS,'g');gg.setAttribute('transform',`translate(${s.x},${s.y})`);
-    const c=document.createElementNS(NS,'circle');c.setAttribute('r',R);c.setAttribute('fill',sg.bg);c.setAttribute('stroke',sg.bd);c.setAttribute('stroke-width','2.5');
-    gg.appendChild(c);gg.appendChild(seatText(s,sg));g.appendChild(gg);
+    if(isInst(s)){
+      gg.appendChild(instrNode(s,sg,false,true));
+    }else{
+      const c=document.createElementNS(NS,'circle');c.setAttribute('r',R);c.setAttribute('fill',sg.bg);c.setAttribute('stroke',sg.bd);c.setAttribute('stroke-width','2.5');
+      gg.appendChild(c);gg.appendChild(seatText(s,sg));
+    }
+    g.appendChild(gg);
   });
   out.appendChild(g);
   const str=new XMLSerializer().serializeToString(out);
+  lastExportSVG=str;
   const img=new Image();
   img.onload=()=>{
     const cv=document.createElement('canvas');cv.width=W*SC;cv.height=H*SC;
@@ -1824,6 +2157,7 @@ if('ontouchstart' in window||navigator.maxTouchPoints>0){
   document.body.classList.add('touch-ui');
 }
 buildHelpLegend();
+buildPercMenus();
 
 // Rotation / resize: never leave a stale drawer backdrop over the canvas, and
 // re-fit the chart when a touch device flips between portrait and landscape.
